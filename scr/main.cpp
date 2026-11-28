@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <climits>
 #include <queue>
+#include <iomanip>
 
 struct Facility {
     std::string id;
@@ -130,9 +131,9 @@ private:
     FacilityHashTable& operator=(const FacilityHashTable&);
 
     std::size_t hash(const std::string& key) const {
-        unsigned long h = 5381UL;
+        unsigned long long h = 5381ULL;
         for (std::size_t i = 0; i < key.size(); ++i)
-            h = (h * 33UL + static_cast<unsigned char>(key[i])) % 4294967291UL;
+            h = (h * 33ULL + static_cast<unsigned char>(key[i])) % 4294967291ULL;
         return static_cast<std::size_t>(h % buckets_.size());
     }
 
@@ -159,6 +160,29 @@ public:
 
     const std::vector<Facility>& all() const { return records_; }
     const FacilityHashTable& table() const { return table_; }
+
+    std::vector<const Facility*> findByName(const std::string& name) const {
+        std::vector<const Facility*> matches;
+        for (std::size_t i = 0; i < records_.size(); ++i)
+            if (equalsIgnoreCase(records_[i].name, name)) matches.push_back(&records_[i]);
+        return matches;
+    }
+
+    std::vector<const Facility*> findByCategory(const std::string& category) const {
+        std::vector<const Facility*> matches;
+        for (std::size_t i = 0; i < records_.size(); ++i)
+            if (equalsIgnoreCase(records_[i].category, category)) matches.push_back(&records_[i]);
+        return matches;
+    }
+
+    const std::vector<std::string>& categories() const { return categories_; }
+
+    std::size_t countInCategory(const std::string& category) const {
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < records_.size(); ++i)
+            if (equalsIgnoreCase(records_[i].category, category)) ++count;
+        return count;
+    }
 
     std::string canonicalCategory(const std::string& cat) const {
         for (std::size_t i = 0; i < categories_.size(); ++i)
@@ -534,6 +558,7 @@ static void viewAllFacilities(const FacilityManager& mgr) {
     for (std::size_t i = 0; i < all.size(); ++i)
         std::cout << all[i].id << " | " << all[i].name << " | "
                   << all[i].building << " | " << all[i].category << std::endl;
+    std::cout << "Total facilities: " << all.size() << std::endl;
 }
 
 static bool readLine(const std::string& prompt, std::string& out) {
@@ -559,18 +584,104 @@ static void searchFacilityById(const FacilityManager& mgr) {
     std::cout << "Found: " << f->name << " | " << f->building << " | " << f->category << std::endl;
 }
 
+static void printFacilityMatches(const std::vector<const Facility*>& matches) {
+    for (std::size_t i = 0; i < matches.size(); ++i)
+        std::cout << matches[i]->id << " | " << matches[i]->name << " | "
+                  << matches[i]->building << " | " << matches[i]->category << std::endl;
+    std::cout << "Matches: " << matches.size() << std::endl;
+}
+
+static void searchFacilityByName(const FacilityManager& mgr) {
+    if (mgr.all().empty()) {
+        std::cout << "No facilities loaded." << std::endl;
+        return;
+    }
+    std::string name;
+    if (!readLine("Enter facility name: ", name)) return;
+    if (name.empty()) {
+        std::cout << "Error: facility name cannot be blank." << std::endl;
+        return;
+    }
+    std::vector<const Facility*> matches = mgr.findByName(name);
+    if (matches.empty()) {
+        std::cout << "No facilities named '" << name << "' were found." << std::endl;
+        std::cout << "Matches: 0" << std::endl;
+        return;
+    }
+    printFacilityMatches(matches);
+}
+
+static void searchFacilityByCategory(const FacilityManager& mgr) {
+    if (mgr.all().empty()) {
+        std::cout << "No facilities loaded." << std::endl;
+        return;
+    }
+    std::string category;
+    if (!readLine("Enter facility category: ", category)) return;
+    if (category.empty()) {
+        std::cout << "Error: category cannot be blank." << std::endl;
+        return;
+    }
+    std::vector<const Facility*> matches = mgr.findByCategory(category);
+    if (matches.empty()) {
+        std::cout << "No facilities in category '" << category << "' were found." << std::endl;
+        std::cout << "Matches: 0" << std::endl;
+        return;
+    }
+    printFacilityMatches(matches);
+}
+
+static void printCategoryReport(const FacilityManager& mgr) {
+    const std::size_t total = mgr.all().size();
+    std::cout << "\nFacility Category Report" << std::endl;
+    if (total == 0) {
+        std::cout << "No facilities are available." << std::endl;
+        std::cout << "Total: 0" << std::endl;
+        return;
+    }
+    const std::vector<std::string>& cats = mgr.categories();
+    std::size_t width = 8;
+    for (std::size_t i = 0; i < cats.size(); ++i)
+        if (cats[i].size() > width) width = cats[i].size();
+
+    std::cout << std::left << std::setw(static_cast<int>(width) + 2) << "Category"
+              << std::setw(8) << "Count" << "Percentage" << std::endl;
+    std::ios_base::fmtflags oldFlags = std::cout.flags();
+    std::streamsize oldPrecision = std::cout.precision();
+    for (std::size_t i = 0; i < cats.size(); ++i) {
+        std::size_t count = mgr.countInCategory(cats[i]);
+        double pct = 100.0 * static_cast<double>(count) / static_cast<double>(total);
+        std::cout << std::left << std::setw(static_cast<int>(width) + 2) << cats[i]
+                  << std::setw(8) << count
+                  << std::fixed << std::setprecision(1) << pct << "%" << std::endl;
+        std::cout.flags(oldFlags);
+        std::cout.precision(oldPrecision);
+    }
+    std::cout << std::left << std::setw(static_cast<int>(width) + 2) << "Total"
+              << std::setw(8) << total << "100.0%" << std::endl;
+    std::cout.flags(oldFlags);
+}
+
 static void printMenu() {
     std::cout << "\n===== Campus Navigator =====" << std::endl;
     std::cout << " 1. View all facilities" << std::endl;
     std::cout << " 2. Search facility by ID" << std::endl;
-    std::cout << " 3. View campus graph" << std::endl;
-    std::cout << " 4. Display graph counts and degrees" << std::endl;
-    std::cout << " 5. Find reachable buildings (BFS)" << std::endl;
-    std::cout << " 6. Add department" << std::endl;
-    std::cout << " 7. Search department" << std::endl;
-    std::cout << " 8. Display department hierarchy" << std::endl;
-    std::cout << " 9. Run preorder traversal" << std::endl;
-    std::cout << "10. Exit" << std::endl;
+    std::cout << " 3. Search facility by name" << std::endl;
+    std::cout << " 4. Search facility by category" << std::endl;
+    std::cout << " 5. View campus graph" << std::endl;
+    std::cout << " 6. Display graph counts and degrees" << std::endl;
+    std::cout << " 7. Find reachable buildings (BFS)" << std::endl;
+    std::cout << " 8. Find shortest path (BFS)" << std::endl;
+    std::cout << " 9. Add department" << std::endl;
+    std::cout << "10. Search department" << std::endl;
+    std::cout << "11. Display department hierarchy" << std::endl;
+    std::cout << "12. Preorder traversal" << std::endl;
+    std::cout << "13. Postorder traversal" << std::endl;
+    std::cout << "14. Level-order traversal" << std::endl;
+    std::cout << "15. Department statistics" << std::endl;
+    std::cout << "16. Facility category report" << std::endl;
+    std::cout << "17. Graph connectivity report" << std::endl;
+    std::cout << " 0. Exit" << std::endl;
 }
 
 static bool parseMenuChoice(const std::string& s, int& value) {
@@ -843,7 +954,7 @@ int main(int argc, char* argv[]) {
         if (!readLine("Enter choice: ", line)) break;
         int choice = 0;
         if (!parseMenuChoice(line, choice)) {
-            std::cout << "Invalid input: please enter a number from 1 to 10." << std::endl;
+            std::cout << "Invalid input: please enter a number from 0 to 17." << std::endl;
             continue;
         }
         switch (choice) {
@@ -854,14 +965,20 @@ int main(int argc, char* argv[]) {
                 searchFacilityById(facilities);
                 break;
             case 3:
+                searchFacilityByName(facilities);
+                break;
+            case 4:
+                searchFacilityByCategory(facilities);
+                break;
+            case 5:
                 // MEMBER B: call the "view campus graph" function here.
                 campusGraph.displayGraph(buildings);
                 break;
-            case 4:
+            case 6:
                 // MEMBER B: call the "display graph counts and degrees" function here.
                 campusGraph.displayStats(buildings);
                 break;
-            case 5: {
+            case 7: {
                 std::string startBuilding;
 
                 if (!readLine("Enter starting building: ", startBuilding))
@@ -873,29 +990,52 @@ int main(int argc, char* argv[]) {
                     std::cout << "Error: building name cannot be blank."
                     << std::endl;
                     break;
-    }
+                }
 
-    campusGraph.BFS(startBuilding, buildings);
-    break;
-}
-            case 6:
-                addDepartment(departments);
+                campusGraph.BFS(startBuilding, buildings);
                 break;
-            case 7:
-                searchDepartment(departments);
-                break;
+            }
             case 8:
-                displayDepartmentHierarchy(departments);
+                // MEMBER B: prompt for a start and destination building and call the shortest path (BFS) function here (BFS-4, BFS-5).
+                std::cout << "Not implemented yet." << std::endl;
                 break;
             case 9:
-                runPreorderTraversal(departments);
+                addDepartment(departments);
                 break;
             case 10:
+                searchDepartment(departments);
+                break;
+            case 11:
+                displayDepartmentHierarchy(departments);
+                break;
+            case 12:
+                runPreorderTraversal(departments);
+                break;
+            case 13:
+                // MEMBER C: call the postorder traversal function here (TREE-7).
+                std::cout << "Not implemented yet." << std::endl;
+                break;
+            case 14:
+                // MEMBER C: call the level-order traversal function here; it must use a queue (TREE-7).
+                std::cout << "Not implemented yet." << std::endl;
+                break;
+            case 15:
+                // MEMBER C: call the department statistics function here: total departments, leaves, height (TREE-8).
+                std::cout << "Not implemented yet." << std::endl;
+                break;
+            case 16:
+                printCategoryReport(facilities);
+                break;
+            case 17:
+                // MEMBER B: call the graph connectivity report function here (RPT-2).
+                std::cout << "Not implemented yet." << std::endl;
+                break;
+            case 0:
                 std::cout << "Goodbye." << std::endl;
                 running = false;
                 break;
             default:
-                std::cout << "Invalid input: please enter a number from 1 to 10." << std::endl;
+                std::cout << "Invalid input: please enter a number from 0 to 17." << std::endl;
                 break;
         }
     }
