@@ -740,9 +740,21 @@ public:
 
     std::vector<std::string> preorder() const {
         std::vector<std::string> out;
-        collect(root_, out);
+        preOrderCollect(root_, out);
         return out;
     }
+
+    std::vector<std::string> postorder() const {
+        std::vector<std::string> out;
+        postOrderCollect(root_, out);
+        return out;
+    }
+    std::vector<std::string> levelorder() const {
+        std::vector<std::string> out;
+        levelOrderCollect(root_, out);
+        return out;
+    }
+
 private:
     DepartmentTree(const DepartmentTree&);
     DepartmentTree& operator=(const DepartmentTree&);
@@ -770,12 +782,37 @@ private:
             printNode(n->children[i], depth + 1);
     }
 
-    static void collect(const DeptNode* n, std::vector<std::string>& out) {
+    static void preOrderCollect(const DeptNode* n, std::vector<std::string>& out) {
         if (!n) return;
         out.push_back(n->name);
         for (std::size_t i = 0; i < n->children.size(); ++i)
-            collect(n->children[i], out);
+            preOrderCollect(n->children[i], out);
     }
+
+    static void postOrderCollect(const DeptNode* n, std::vector<std::string>& out) {
+        if (!n) return;
+        for (std::size_t i = 0; i < n->children.size(); ++i)
+            postOrderCollect(n->children[i], out);
+        out.push_back(n->name);
+    }
+
+    static void levelOrderCollect(const DeptNode* n, std::vector<std::string>& out) {
+        if (!n) return;
+        std::queue<const DeptNode*> q;
+        q.push(n);
+
+        while (!q.empty()) {
+            const DeptNode* n = q.front();
+            q.pop();
+
+            out.push_back(n->name);
+            for (std::size_t i = 0; i < n->children.size();++i)
+                if (n->children[i])
+                    q.push(n->children[i]);
+
+        }
+    }
+
 
     DeptNode* root_;
     std::size_t size_;
@@ -913,6 +950,33 @@ static void runPreorderTraversal(const DepartmentTree& tree) {
     std::cout << std::endl;
 }
 
+static void runPostorderTraversal(const DepartmentTree& tree) {
+    if (tree.empty()) {
+        std::cout << "No departments are loaded." << std::endl;
+        return;
+    }
+    std::vector<std::string> seq = tree.postorder();
+    std::cout << "Postorder: ";
+    for (std::size_t i = 0; i < seq.size(); ++i) {
+        if (i) std::cout << " -> ";
+        std::cout << seq[i];
+    }
+    std::cout << std::endl;
+}
+static void runLevelorderTraversal(const DepartmentTree& tree) {
+    if (tree.empty()) {
+        std::cout << "No departments are loaded." << std::endl;
+        return;
+    }
+    std::vector<std::string> seq = tree.levelorder();
+    std::cout << "Level order: ";
+    for (std::size_t i = 0; i < seq.size(); ++i) {
+        if (i) std::cout << " -> ";
+        std::cout << seq[i];
+    }
+    std::cout << std::endl;
+}
+
 int main(int argc, char* argv[]) {
     std::string dataDir = "data";
     std::size_t hashCapacity = 11;
@@ -1012,12 +1076,10 @@ int main(int argc, char* argv[]) {
                 runPreorderTraversal(departments);
                 break;
             case 13:
-                // MEMBER C: call the postorder traversal function here (TREE-7).
-                std::cout << "Not implemented yet." << std::endl;
+                runPostorderTraversal(departments);
                 break;
             case 14:
-                // MEMBER C: call the level-order traversal function here; it must use a queue (TREE-7).
-                std::cout << "Not implemented yet." << std::endl;
+                runLevelorderTraversal(departments);
                 break;
             case 15:
                 // MEMBER C: call the department statistics function here: total departments, leaves, height (TREE-8).
