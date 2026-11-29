@@ -236,13 +236,11 @@ public:
         while (std::getline(in, line)) {
             ++lineNo;
 
-            // Ignore blank lines and comments.
             if (trim(line).empty() || isCommentLine(line))
                 continue;
 
             std::vector<std::string> fields = splitFields(line);
 
-            // Each connection must contain exactly two fields.
             if (fields.size() != 2) {
                 warn(fileName, lineNo,
                      "wrong field count (expected 2 fields)");
@@ -253,7 +251,6 @@ public:
             std::string buildingA = fields[0];
             std::string buildingB = fields[1];
 
-            // Reject empty building names.
             if (buildingA.empty() || buildingB.empty()) {
                 warn(fileName, lineNo,
                      "building names cannot be empty");
@@ -261,7 +258,6 @@ public:
                 continue;
             }
 
-            // Find both buildings in the loaded building list.
             int first = findBuilding(buildings, buildingA);
             int second = findBuilding(buildings, buildingB);
 
@@ -279,7 +275,6 @@ public:
                 continue;
             }
 
-            // Reject connections from a building to itself.
             if (first == second) {
                 warn(fileName, lineNo,
                      "a building cannot be connected to itself");
@@ -287,7 +282,6 @@ public:
                 continue;
             }
 
-            // Reject duplicate and reversed connections.
             if (hasConnection(first, second)) {
                 warn(fileName, lineNo,
                      "duplicate connection between '" +
@@ -297,7 +291,6 @@ public:
                 continue;
             }
 
-            // Add the connection in both directions.
             adjacency_[first].push_back(second);
             adjacency_[second].push_back(first);
 
@@ -354,7 +347,6 @@ public:
             totalEdges += adjacency_[i].size();
         }
 
-        // Every undirected connection is stored twice.
         totalEdges /= 2;
 
         std::cout << "\nCampus Graph Statistics:" << std::endl;
@@ -380,7 +372,6 @@ public:
 
         int start = findBuilding(buildings, startName);
 
-        // Check whether the starting building exists.
         if (start < 0) {
             std::cout << "Unknown building: '"
                       << startName << "'." << std::endl;
@@ -392,7 +383,6 @@ public:
 
         std::queue<int> pending;
 
-        // Start BFS.
         visited[start] = true;
         distance[start] = 0;
         pending.push(start);
@@ -410,13 +400,11 @@ public:
                       << distance[current] << ")"
                       << std::endl;
 
-            // Visit every adjacent building.
             for (std::size_t i = 0;
                  i < adjacency_[current].size(); ++i) {
 
                 int neighbor = adjacency_[current][i];
 
-                // Mark visited when adding to the queue.
                 if (!visited[neighbor]) {
 
                     visited[neighbor] = true;
@@ -429,7 +417,6 @@ public:
             }
         }
 
-        // Count reachable buildings.
         int reachable = 0;
 
         for (std::size_t i = 0;
@@ -442,6 +429,178 @@ public:
         std::cout << "Reachable buildings: "
                   << reachable << " out of "
                   << buildings.size() << std::endl;
+    }
+
+    // Final feature: find shortest route using BFS.
+    void shortestPath(const std::string& startName,
+                      const std::string& destinationName,
+                      const std::vector<std::string>& buildings) const {
+
+        int start = findBuilding(buildings, trim(startName));
+        int destination = findBuilding(buildings, trim(destinationName));
+
+        if (start < 0) {
+            std::cout << "Unknown starting building: '"
+                      << startName << "'." << std::endl;
+            return;
+        }
+
+        if (destination < 0) {
+            std::cout << "Unknown destination building: '"
+                      << destinationName << "'." << std::endl;
+            return;
+        }
+
+        std::vector<bool> visited(buildings.size(), false);
+        std::vector<int> parent(buildings.size(), -1);
+
+        std::queue<int> pending;
+
+        visited[start] = true;
+        pending.push(start);
+
+        while (!pending.empty() && !visited[destination]) {
+
+            int current = pending.front();
+            pending.pop();
+
+            for (std::size_t i = 0;
+                 i < adjacency_[current].size(); ++i) {
+
+                int next = adjacency_[current][i];
+
+                if (!visited[next]) {
+                    visited[next] = true;
+                    parent[next] = current;
+                    pending.push(next);
+                }
+            }
+        }
+
+        if (!visited[destination]) {
+            std::cout << "No path exists from "
+                      << buildings[start] << " to "
+                      << buildings[destination] << "."
+                      << std::endl;
+            return;
+        }
+
+        std::vector<int> path;
+
+        for (int at = destination; at != -1; at = parent[at])
+            path.push_back(at);
+
+        std::cout << "Shortest path from "
+                  << buildings[start] << " to "
+                  << buildings[destination] << ":"
+                  << std::endl;
+
+        for (std::size_t i = path.size(); i > 0; --i)
+            std::cout << buildings[path[i - 1]] << std::endl;
+
+        std::cout << "Connections: "
+                  << (path.size() - 1) << std::endl;
+    }
+
+    // Final feature: graph connectivity report.
+    void connectivityReport(
+        const std::vector<std::string>& buildings
+    ) const {
+
+        if (buildings.empty()) {
+            std::cout << "Graph connectivity report: no buildings loaded."
+                      << std::endl;
+
+            std::cout << "Total buildings: 0\n"
+                      << "Total connections: 0\n"
+                      << "Highest degree: 0\n"
+                      << "Isolated buildings: None\n"
+                      << "Connected components: 0"
+                      << std::endl;
+            return;
+        }
+
+        std::size_t edges = 0;
+        std::size_t highest = 0;
+
+        for (std::size_t i = 0; i < adjacency_.size(); ++i) {
+            edges += adjacency_[i].size();
+
+            if (adjacency_[i].size() > highest)
+                highest = adjacency_[i].size();
+        }
+
+        edges /= 2;
+
+        std::cout << "\nGraph Connectivity Report" << std::endl;
+        std::cout << "Total buildings: "
+                  << buildings.size() << std::endl;
+
+        std::cout << "Total connections: "
+                  << edges << std::endl;
+
+        std::cout << "Highest degree (" << highest << "):"
+                  << std::endl;
+
+        for (std::size_t i = 0; i < buildings.size(); ++i) {
+            if (adjacency_[i].size() == highest)
+                std::cout << "  " << buildings[i] << std::endl;
+        }
+
+        std::cout << "Isolated buildings: ";
+
+        bool foundIsolated = false;
+
+        for (std::size_t i = 0; i < buildings.size(); ++i) {
+            if (adjacency_[i].empty()) {
+                if (foundIsolated)
+                    std::cout << ", ";
+
+                std::cout << buildings[i];
+                foundIsolated = true;
+            }
+        }
+
+        if (!foundIsolated)
+            std::cout << "None";
+
+        std::cout << std::endl;
+
+        std::vector<bool> visited(buildings.size(), false);
+        std::size_t components = 0;
+
+        for (std::size_t i = 0; i < buildings.size(); ++i) {
+
+            if (visited[i])
+                continue;
+
+            ++components;
+
+            std::queue<int> pending;
+
+            visited[i] = true;
+            pending.push(static_cast<int>(i));
+
+            while (!pending.empty()) {
+
+                int current = pending.front();
+                pending.pop();
+
+                for (std::size_t j = 0;
+                     j < adjacency_[current].size(); ++j) {
+
+                    int next = adjacency_[current][j];
+
+                    if (!visited[next]) {
+                        visited[next] = true;
+                        pending.push(next);
+                    }
+                }
+            }
+        }
+
+        std::cout << "Connected components: "
+                  << components << std::endl;
     }
 
 private:
@@ -458,7 +617,6 @@ private:
         return false;
     }
 
-    // Adjacency list representation of the campus graph.
     std::vector<std::vector<int> > adjacency_;
 };
 
@@ -1059,10 +1217,33 @@ int main(int argc, char* argv[]) {
                 campusGraph.BFS(startBuilding, buildings);
                 break;
             }
-            case 8:
+            case 8: {
                 // MEMBER B: prompt for a start and destination building and call the shortest path (BFS) function here (BFS-4, BFS-5).
-                std::cout << "Not implemented yet." << std::endl;
+                std::string startBuilding;
+                std::string destinationBuilding;
+
+                if (!readLine("Enter starting building: ", startBuilding))
+                    break;
+
+                if (!readLine("Enter destination building: ", destinationBuilding))
+                    break;
+
+                if (trim(startBuilding).empty() ||
+                    trim(destinationBuilding).empty()) {
+
+                    std::cout << "Error: building names cannot be blank."
+                        << std::endl;
+                    break;
+                }
+
+                campusGraph.shortestPath(
+                    startBuilding,
+                    destinationBuilding,
+                    buildings
+                );
+
                 break;
+            }
             case 9:
                 addDepartment(departments);
                 break;
@@ -1090,7 +1271,7 @@ int main(int argc, char* argv[]) {
                 break;
             case 17:
                 // MEMBER B: call the graph connectivity report function here (RPT-2).
-                std::cout << "Not implemented yet." << std::endl;
+                campusGraph.connectivityReport(buildings);
                 break;
             case 0:
                 std::cout << "Goodbye." << std::endl;
