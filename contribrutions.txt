@@ -16,9 +16,34 @@ Reflection: I built the facility hash table, the facility loader, and the ID,
 name, and category searches plus the category report. I also made sure to basically leave the backbone of the program ready for my other group members to easily implement their work with. One bug I found and fixed was in the hash function: it overflowed on Windows but not on Linux, which would have given
 different collision counts on different machines, so I switched it to 64-bit
 arithmetic. It wasn't something that the project required but it was nicer to work with and not worry about it later.
+=======
+Cooper Gounah (Member B)
+Modules owned: campus graph, BFS reachability, shortest path, and connectivity
+report. Cooper implemented the CampusGraph class (an undirected adjacency list
+that stores each connection at both endpoints, counts it once, and keeps
+neighbors in accepted order), the loader for connections.txt with its
+validation rules (wrong field count, empty names, unknown buildings,
+self-connections, and duplicate or reversed connections), the campus graph
+display with "(no connections)" for isolated buildings, the counts and degrees
+display, and the BFS reachability search with distances and a reachable count,
+marking buildings visited when they are added to the queue. [Add once
+finished: shortest path with parent tracking and the graph connectivity
+report.]
 
+Shared work: Graph code builds on the shared utilities (trimming,
+comment handling, field splitting, and warning messages) and on the accepted
+building list from the buildings.txt loader, so the graph uses the same
+case-insensitive building matching and building spellings as the facility
+loader. He wired his functions into the main menu, added the starting-building
+prompt for BFS with blank-name handling, and ran the load-order check so
+connections.txt loads after buildings.txt and before facilities.txt.
 
-
+Reflection: I built the campus graph, the connections loader, the graph
+displays, and the BFS reachability search. My code depends on the building list
+and helper functions that Saul wrote, so I reused them instead of writing my
+own copies, which kept building names matching across the graph and the
+facilities.
+=======
 Colin Segovia (Member C)
 Modules owned: department tree, department search, tree traversals, and the tree 
 statistics report. Colin implemented the DepartmentTree class, including recursive
@@ -28,7 +53,7 @@ traversals, the indented hierarchy printer, and displayStats. He also made the
 department loader with its own validation rules and its accepted/rejected summary.
 
 Shared work: The main menu, the shared file-reading utilities (trimming, comment 
-handling, field splitting)
+handling, field splitting), and the department.txt loader.
 
 Reflection:  I built the department tree and everything concerning it like loading,
 searching, printing, traversals, and statistics. I made the tree non-copyable and I
