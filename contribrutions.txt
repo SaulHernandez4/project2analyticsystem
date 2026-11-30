@@ -16,3 +16,23 @@ Reflection: I built the facility hash table, the facility loader, and the ID,
 name, and category searches plus the category report. I also made sure to basically leave the backbone of the program ready for my other group members to easily implement their work with. One bug I found and fixed was in the hash function: it overflowed on Windows but not on Linux, which would have given
 different collision counts on different machines, so I switched it to 64-bit
 arithmetic. It wasn't something that the project required but it was nicer to work with and not worry about it later.
+
+
+
+Colin Segovia (Member C)
+Modules owned: department tree, department search, tree traversals, and the tree 
+statistics report. Colin implemented the DepartmentTree class, including recursive
+destruction, case-insensitive lookup, and adding departments with return codes for 
+duplicate and unknown-parent errors. He wrote the preorder,postorder,and level-order 
+traversals, the indented hierarchy printer, and displayStats. He also made the 
+department loader with its own validation rules and its accepted/rejected summary.
+
+Shared work: The main menu, the shared file-reading utilities (trimming, comment 
+handling, field splitting)
+
+Reflection:  I built the department tree and everything concerning it like loading,
+searching, printing, traversals, and statistics. I made the tree non-copyable and I
+had the destructor free every node recursively so that there would be no memory leaks.
+One bug that I came across was that the level-order traversal would infinitely run
+until the compiler crashes. I forgot to include the q.pop(); right after adding the
+node into the output, and it would infinitely output the root node over and over.
