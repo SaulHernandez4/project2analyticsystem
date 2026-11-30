@@ -1,0 +1,18 @@
+Saul Hernandez (Member A)
+Modules owned: facility records, custom hash table, facility ID search, facility
+name and category search, and the facility category report. Saul implemented the
+Facility record and the FacilityHashTable class (custom string hash function,
+separate chaining, and collision counting), the FacilityManager that keeps
+accepted facilities in file order, and the loader for facilities.txt with its
+validation rules, warnings, and load summary. He also wrote the menu options
+for viewing all facilities, searching by ID, name, and category, and printing
+the category report.
+
+Shared work: the main menu and input handling, the shared file-reading
+utilities (trimming, comment handling, field splitting), the buildings.txt
+loader, the starter data files in data/, the project README, and .gitignore.
+
+Reflection: I built the facility hash table, the facility loader, and the ID,
+name, and category searches plus the category report. I also made sure to basically leave the backbone of the program ready for my other group members to easily implement their work with. One bug I found and fixed was in the hash function: it overflowed on Windows but not on Linux, which would have given
+different collision counts on different machines, so I switched it to 64-bit
+arithmetic. It wasn't something that the project required but it was nicer to work with and not worry about it later.
