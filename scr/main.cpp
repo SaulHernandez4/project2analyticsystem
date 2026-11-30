@@ -913,9 +913,29 @@ public:
         return out;
     }
 
+    void displayStats() {
+        if (!root_) {
+            std::cout << "\nThe tree is empty.\n";
+            std::cout << "Total departments: 0\n";
+            std::cout << "Leaves: 0\n";
+            std::cout << "Height: N/A\n";
+            return;
+        }
+        TreeStats s = computeStats(root_);
+        std::cout << "\nTotal departments: " << s.total << std::endl;
+        std::cout << "Leaves: " << s.leaves << std::endl;
+        std::cout << "Height: " << s.height << std::endl;
+    }
+
 private:
     DepartmentTree(const DepartmentTree&);
     DepartmentTree& operator=(const DepartmentTree&);
+
+    struct TreeStats {
+        std::size_t total = 0;
+        std::size_t leaves = 0;
+        int height = -1;
+    };
 
     static void destroy(DeptNode* n) {
         if (!n) return;
@@ -971,6 +991,27 @@ private:
         }
     }
 
+    static TreeStats computeStats(const DeptNode* n) {
+        TreeStats s;
+        if (!n) return s;
+
+        s.total = 1;
+        bool hasChild = false;
+        int maxChildHeight = -1;
+
+        for (std::size_t i = 0; i < n->children.size(); ++i) {
+            if (!n->children[i]) continue;
+            hasChild = true;
+
+            TreeStats c = computeStats(n->children[i]);
+            s.total += c.total;
+            s.leaves += c.leaves;
+            maxChildHeight = std::max(maxChildHeight, c.height);
+        }
+        if (!hasChild) s.leaves = 1;
+        s.height = maxChildHeight + 1;
+        return s;
+    }
 
     DeptNode* root_;
     std::size_t size_;
@@ -1263,8 +1304,7 @@ int main(int argc, char* argv[]) {
                 runLevelorderTraversal(departments);
                 break;
             case 15:
-                // MEMBER C: call the department statistics function here: total departments, leaves, height (TREE-8).
-                std::cout << "Not implemented yet." << std::endl;
+                departments.displayStats();
                 break;
             case 16:
                 printCategoryReport(facilities);
